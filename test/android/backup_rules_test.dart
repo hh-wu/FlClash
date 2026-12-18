@@ -47,33 +47,31 @@ void main() {
     ).allMatches(scope).map((match) => match.group(1)!).toSet();
   }
 
-  test(
-    'traffic statistics and sensitive state stay out of every Android backup',
-    () {
-      final manifest = read('AndroidManifest.xml');
-      expect(
-        manifest,
-        contains('android:fullBackupContent="@xml/backup_rules"'),
-      );
-      expect(
-        manifest,
-        contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
-      );
+  test('traffic statistics and secrets stay out of Android backups', () {
+    final manifest = read('AndroidManifest.xml');
+    expect(manifest, contains('android:fullBackupContent="@xml/backup_rules"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
 
-      final backup = read('res/xml/backup_rules.xml');
-      expect(excluded(backup, 'full-backup-content'), files);
-      expect(
-        excluded(backup, 'full-backup-content', domain: 'sharedpref'),
-        {'.'},
-      );
-      final extraction = read('res/xml/data_extraction_rules.xml');
-      expect(excluded(extraction, 'cloud-backup'), files);
-      expect(excluded(extraction, 'cloud-backup', domain: 'sharedpref'), {'.'});
-      expect(excluded(extraction, 'device-transfer'), files);
-      expect(
-        excluded(extraction, 'device-transfer', domain: 'sharedpref'),
-        {'.'},
-      );
-    },
-  );
+    const allPrefs = {'.'};
+    final backup = read('res/xml/backup_rules.xml');
+    expect(excluded(backup, 'full-backup-content'), files);
+    expect(
+      excluded(backup, 'full-backup-content', domain: 'sharedpref'),
+      allPrefs,
+    );
+    final extraction = read('res/xml/data_extraction_rules.xml');
+    expect(excluded(extraction, 'cloud-backup'), files);
+    expect(
+      excluded(extraction, 'cloud-backup', domain: 'sharedpref'),
+      allPrefs,
+    );
+    expect(excluded(extraction, 'device-transfer'), files);
+    expect(
+      excluded(extraction, 'device-transfer', domain: 'sharedpref'),
+      allPrefs,
+    );
+  });
 }

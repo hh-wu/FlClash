@@ -7,19 +7,20 @@ const _replaceAttempts = 10;
 const _replaceRetryDelay = Duration(milliseconds: 50);
 const _privateFileMode = 0x180; // 0o600
 
-final int Function(Pointer<Utf8>, int)? _posixChmod = Platform.isWindows
-    ? null
-    : Platform.isMacOS
-    ? DynamicLibrary.process()
-          .lookupFunction<
-            Int Function(Pointer<Utf8>, Uint16),
-            int Function(Pointer<Utf8>, int)
-          >('chmod')
-    : DynamicLibrary.process()
-          .lookupFunction<
-            Int Function(Pointer<Utf8>, Uint32),
-            int Function(Pointer<Utf8>, int)
-          >('chmod');
+typedef _ChmodMacNative = Int Function(Pointer<Utf8>, Uint16);
+typedef _ChmodUnixNative = Int Function(Pointer<Utf8>, Uint32);
+typedef _ChmodDart = int Function(Pointer<Utf8>, int);
+
+final _ChmodDart? _posixChmod = _loadPosixChmod();
+
+_ChmodDart? _loadPosixChmod() {
+  if (Platform.isWindows) return null;
+  final libc = DynamicLibrary.process();
+  if (Platform.isMacOS) {
+    return libc.lookupFunction<_ChmodMacNative, _ChmodDart>('chmod');
+  }
+  return libc.lookupFunction<_ChmodUnixNative, _ChmodDart>('chmod');
+}
 
 void _restrictFilePermissions(String path) {
   final chmod = _posixChmod;

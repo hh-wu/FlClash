@@ -82,6 +82,26 @@ Stream<MeshStatus?> tailnetStatus(Ref ref) {
 }
 
 const _linkTimeout = Duration(seconds: 30);
+const _loopbackHosts = {'localhost', '127.0.0.1', '::1'};
+
+bool _needsSignInConfirmation(String url, String controlUrl) {
+  final parsed = Uri.tryParse(url);
+  if (parsed == null || parsed.host.isEmpty) {
+    return true;
+  }
+  final host = parsed.host.toLowerCase();
+  final isLoopback = _loopbackHosts.contains(host);
+  final trustedScheme =
+      parsed.isScheme('https') || (parsed.isScheme('http') && isLoopback);
+  if (!trustedScheme) {
+    return true;
+  }
+  if (controlUrl.isEmpty) {
+    return false;
+  }
+  final controlHost = Uri.tryParse(controlUrl)?.host.toLowerCase();
+  return controlHost != null && controlHost.isNotEmpty && host != controlHost;
+}
 
 @Riverpod(keepAlive: true)
 class TailnetSignIn extends _$TailnetSignIn {
@@ -131,25 +151,8 @@ class TailnetSignIn extends _$TailnetSignIn {
           watch.read().current?.loginUrl != url) {
         return;
       }
-      final parsed = Uri.tryParse(url);
-      final configuredControl = ref.read(tailscaleSettingProvider).controlUrl;
-      final controlHost = configuredControl.isEmpty
-          ? null
-          : Uri.tryParse(configuredControl)?.host.toLowerCase();
-      final isLoopback =
-          parsed != null &&
-          const {'localhost', '127.0.0.1', '::1'}.contains(
-            parsed.host.toLowerCase(),
-          );
-      final trustedScheme =
-          parsed != null &&
-          parsed.host.isNotEmpty &&
-          (parsed.isScheme('https') || (parsed.isScheme('http') && isLoopback));
-      final matchesControl =
-          controlHost == null ||
-          controlHost.isEmpty ||
-          parsed?.host.toLowerCase() == controlHost;
-      if (!trustedScheme || !matchesControl) {
+      final controlUrl = ref.read(tailscaleSettingProvider).controlUrl;
+      if (_needsSignInConfirmation(url, controlUrl)) {
         final l = currentAppLocalizations;
         final confirmed = await dialogs.showMessage(
           message: TextSpan(text: url),
@@ -163,7 +166,7 @@ class TailnetSignIn extends _$TailnetSignIn {
           return;
         }
       }
-      await launchUrl(parsed ?? Uri.parse(url));
+      await launchUrl(Uri.parse(url));
     } catch (error) {
       if (ref.mounted && !watch.closed) {
         dialogs.showBanner(
