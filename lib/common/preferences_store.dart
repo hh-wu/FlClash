@@ -49,7 +49,7 @@ class AtomicFilePreferencesStore extends SharedPreferencesStorePlatform {
   Future<bool> _write(String content) async {
     final file = File(await _path);
     try {
-      await file.writeAsStringAtomically(content);
+      await file.writeAsStringAtomically(content, private: true);
       return true;
     } catch (error) {
       commonPrint.log(

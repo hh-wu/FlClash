@@ -4,4 +4,13 @@
     <exclude domain="file" path="usage.sqlite-wal" />
     <exclude domain="file" path="usage.sqlite-shm" />
     <exclude domain="file" path="usage.sqlite-journal" />
+    <exclude domain="file" path="database.sqlite" />
+    <exclude domain="file" path="database.sqlite-wal" />
+    <exclude domain="file" path="database.sqlite-shm" />
+    <exclude domain="file" path="database.sqlite-journal" />
+    <exclude domain="file" path="shared_preferences.json" />
+    <exclude domain="file" path="config.yaml" />
+    <exclude domain="file" path="mitm" />
+    <exclude domain="file" path="tailscale" />
+    <exclude domain="sharedpref" path="." />
 </full-backup-content>

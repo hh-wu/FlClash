@@ -1539,16 +1539,37 @@ int _mtuFromJson(int value) =>
 String _congestionControllerFromJson(String value) =>
     congestionControllers.contains(value) ? value : defaultCongestionController;
 
+const tailscaleIpv6Prefix = 'fd7a:115c:a1e0::/48';
+
 extension TunExt on Tun {
-  List<String> excludedRoutes({required bool bypassPrivateRoute}) => [
-    ...routeExcludeAddress,
-    if (bypassPrivateRoute) ...privateRouteAddress,
-  ];
+  List<String> excludedRoutes({
+    required bool bypassPrivateRoute,
+    bool preserveTailscaleIpv6 = false,
+  }) {
+    if (!bypassPrivateRoute) {
+      return [...routeExcludeAddress];
+    }
+    final keepTailscaleV6 =
+        preserveTailscaleIpv6 &&
+        !routeExcludeAddress.contains(tailscaleIpv6Prefix);
+    return [
+      ...routeExcludeAddress,
+      for (final cidr in privateRouteAddress)
+        if (keepTailscaleV6 && cidr == 'fc00::/7')
+          ...subtractCidrs(const ['fc00::/7'], const [tailscaleIpv6Prefix])
+        else
+          cidr,
+    ];
+  }
 
   Future<List<String>> vpnRouteAddress({
     required bool bypassPrivateRoute,
+    bool preserveTailscaleIpv6 = false,
   }) async {
-    final excluded = excludedRoutes(bypassPrivateRoute: bypassPrivateRoute);
+    final excluded = excludedRoutes(
+      bypassPrivateRoute: bypassPrivateRoute,
+      preserveTailscaleIpv6: preserveTailscaleIpv6,
+    );
     if (routeAddress.isEmpty && excluded.isEmpty) {
       return const ['0.0.0.0/0', '::/0'];
     }

@@ -22,6 +22,9 @@ val hasReleaseSigning = releaseStoreFile.exists() &&
     releaseKeyAlias != null &&
     releaseKeyPassword != null
 
+val allowDebugReleaseSigning =
+    project.findProperty("allowDebugReleaseSigning")?.toString()?.toBoolean() == true
+
 android {
     namespace = "com.follow.clash"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -68,7 +71,7 @@ android {
             isShrinkResources = true
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
-            } else {
+            } else if (allowDebugReleaseSigning) {
                 signingConfig = signingConfigs.getByName("debug")
                 applicationIdSuffix = ".dev"
             }
@@ -90,6 +93,22 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+tasks.matching { task ->
+    task.name.contains("Release", ignoreCase = true) &&
+        !task.name.contains("UnitTest", ignoreCase = true) &&
+        !task.name.contains("Lint", ignoreCase = true) &&
+        !task.name.contains("Clean", ignoreCase = true)
+}.configureEach {
+    doFirst {
+        if (!hasReleaseSigning && !allowDebugReleaseSigning) {
+            throw org.gradle.api.GradleException(
+                "Release signing credentials are missing (keystore.jks and android/local.properties). " +
+                    "Refusing to fall back to debug signing; pass -PallowDebugReleaseSigning=true only for local testing.",
+            )
+        }
     }
 }
 

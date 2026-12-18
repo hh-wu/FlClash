@@ -17,6 +17,11 @@ class FilesProviderTest {
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/ca.key")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/ca.crt")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "mitm/.ca.key.123.tmp")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "tailscale")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "tailscale/tailscaled.state")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "tailscale/concord-suffixes.json")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "config.yaml")))
+        assertTrue(isProtectedFilesProviderPath(root, File(root, "config.yaml.123.tmp")))
         assertTrue(isProtectedFilesProviderPath(root, File("/etc/hosts")))
     }
 

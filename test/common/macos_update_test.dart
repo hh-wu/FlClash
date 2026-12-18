@@ -83,7 +83,7 @@ void main() {
 
     MacosAppUpdate update() => MacosAppUpdate(bundle, runProcess: fake);
 
-    test('copies the app out of the dmg and clears its quarantine', () async {
+    test('copies the app out of the dmg without clearing quarantine', () async {
       final staged = await update().stage(dmg, directory);
 
       expect(staged, p.join(directory, 'FlClash RS.app'));
@@ -95,7 +95,14 @@ void main() {
           equals(['hdiutil', 'detach', p.join(directory, 'mount'), '-force']),
         ),
       );
-      expect(calls.last, ['xattr', '-dr', 'com.apple.quarantine', staged]);
+      expect(calls.last, [
+        'codesign',
+        '--verify',
+        '--deep',
+        '--strict',
+        staged,
+      ]);
+      expect(calls.any((call) => call.first == 'xattr'), isFalse);
     });
 
     test('refuses a dmg that does not hold exactly one app', () async {

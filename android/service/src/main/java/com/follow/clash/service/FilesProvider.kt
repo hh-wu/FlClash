@@ -148,7 +148,13 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
         return segments.size == 2 &&
             (name == "ca.key" || name == "ca.crt" || name.startsWith(".ca.key.") || name.startsWith(".ca.crt."))
     }
+    if (firstSegment == "tailscale") {
+        return true
+    }
     return firstSegment.startsWith("database.sqlite") ||
         firstSegment == "shared_preferences.json" ||
+        firstSegment == "config.yaml" ||
+        firstSegment.startsWith("config.yaml.") ||
+        firstSegment.startsWith(".config.yaml.") ||
         firstSegment == "FlClash.lock"
 }

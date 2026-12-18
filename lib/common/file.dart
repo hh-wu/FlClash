@@ -1,7 +1,33 @@
+import 'dart:ffi';
 import 'dart:io';
+
+import 'package:ffi/ffi.dart';
 
 const _replaceAttempts = 10;
 const _replaceRetryDelay = Duration(milliseconds: 50);
+const _privateFileMode = 0x180; // 0o600
+
+final int Function(Pointer<Utf8>, int)? _posixChmod = Platform.isWindows
+    ? null
+    : Platform.isMacOS
+    ? DynamicLibrary.process()
+          .lookupFunction<
+            Int Function(Pointer<Utf8>, Uint16),
+            int Function(Pointer<Utf8>, int)
+          >('chmod')
+    : DynamicLibrary.process()
+          .lookupFunction<
+            Int Function(Pointer<Utf8>, Uint32),
+            int Function(Pointer<Utf8>, int)
+          >('chmod');
+
+void _restrictFilePermissions(String path) {
+  final chmod = _posixChmod;
+  if (chmod == null) return;
+  using((arena) {
+    chmod(path.toNativeUtf8(allocator: arena), _privateFileMode);
+  });
+}
 
 /// The prefix mihomo's `age.DecryptBytes` tells an encrypted config by.
 const _ageArmorHeader = '-----BEGIN AGE ENCRYPTED FILE-----';
@@ -41,11 +67,19 @@ extension FileExt on File {
   }
 
   /// Writes to one file must not overlap: they share the temporary sibling.
-  Future<void> writeAsStringAtomically(String content) async {
+  /// When [private] is true, Unix file mode is restricted to `0600` before
+  /// replacing the target so secrets are not created world-readable.
+  Future<void> writeAsStringAtomically(
+    String content, {
+    bool private = false,
+  }) async {
     final temp = File('$path.$pid.tmp');
     try {
       await temp.parent.create(recursive: true);
       await temp.writeAsString(content, flush: true);
+      if (private) {
+        _restrictFilePermissions(temp.path);
+      }
       await temp._renameRetryingWhileHeldOpen(path);
     } catch (_) {
       await temp.delete().then((_) {}, onError: (_) {});

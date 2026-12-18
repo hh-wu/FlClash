@@ -135,6 +135,16 @@ class DAVTransport {
     return start == 0 && end == total - 1 && total == length;
   }
 
+  static bool _isLoopbackHost(String host) {
+    final lower = host.toLowerCase();
+    return lower == 'localhost' || lower == '127.0.0.1' || lower == '::1';
+  }
+
+  static bool _isAllowedTransport(Uri uri) {
+    return uri.isScheme('https') ||
+        (uri.isScheme('http') && _isLoopbackHost(uri.host));
+  }
+
   Future<Response<dynamic>> _send(
     String method,
     String path, {
@@ -145,6 +155,13 @@ class DAVTransport {
     required Set<int> accept,
   }) async {
     final origin = resolve(path, collection: collection);
+    if (!_isAllowedTransport(origin)) {
+      throw DAVException(
+        method: method,
+        path: path,
+        reasonPhrase: 'HTTPS is required for WebDAV',
+      );
+    }
     var uri = origin;
     var retriedAuth = false;
     for (var redirects = 0; ; redirects++) {
@@ -166,7 +183,17 @@ class DAVTransport {
       }
       final location = _redirectTarget(response);
       if (location != null && redirects < _maxRedirects) {
-        uri = uri.resolveUri(location);
+        final next = uri.resolveUri(location);
+        if (!_isAllowedTransport(next) ||
+            (uri.isScheme('https') && !next.isScheme('https'))) {
+          throw DAVException(
+            method: method,
+            path: path,
+            statusCode: status,
+            reasonPhrase: 'Refused insecure WebDAV redirect',
+          );
+        }
+        uri = next;
         continue;
       }
       throw DAVException(

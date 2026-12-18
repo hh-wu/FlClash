@@ -97,4 +97,17 @@ void main() {
       subtractCidrs(include, exclude, wholeWhenEmpty: true),
     );
   });
+
+  test(
+    'preserveTailscaleIpv6 keeps fd7a:115c:a1e0::/48 inside VPN routes',
+    () async {
+      final routes = await const Tun().vpnRouteAddress(
+        bypassPrivateRoute: true,
+        preserveTailscaleIpv6: true,
+      );
+
+      expect(subtractCidrs(const [tailscaleIpv6Prefix], routes), isEmpty);
+      expect(subtractCidrs(const ['fd00::/16'], routes), const ['fd00::/16']);
+    },
+  );
 }

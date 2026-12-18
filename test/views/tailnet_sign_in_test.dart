@@ -377,4 +377,37 @@ void main() {
 
     expect(opened, [Uri.parse(_link)]);
   });
+
+  testWidgets('a cleartext http sign-in link asks for confirmation', (
+    tester,
+  ) async {
+    const insecureLink = 'http://login.example.com/a/1';
+    await pump(tester, const TailnetView());
+
+    await tester.tap(find.text('Sign in'));
+    await settle(tester);
+    await report(tester, _needsLogin(const MeshLoginReady(insecureLink)));
+
+    expect(opened, isEmpty);
+    expect(find.text(insecureLink, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets(
+    'a sign-in link on a host different from custom controlUrl asks for confirmation',
+    (tester) async {
+      const otherHostLink = 'https://phish.example.net/auth';
+      final scoped = await pump(tester, const TailnetView());
+      scoped
+          .read(tailscaleSettingProvider.notifier)
+          .update((s) => s.copyWith(controlUrl: 'https://hs.example.com'));
+      await settle(tester);
+
+      await tester.tap(find.text('Sign in'));
+      await settle(tester);
+      await report(tester, _needsLogin(const MeshLoginReady(otherHostLink)));
+
+      expect(opened, isEmpty);
+      expect(find.text(otherHostLink, findRichText: true), findsOneWidget);
+    },
+  );
 }

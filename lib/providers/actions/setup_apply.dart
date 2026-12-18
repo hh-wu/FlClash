@@ -189,7 +189,9 @@ class _SetupConfigApplier {
     final yamlString = realProfile?.yaml ?? '';
     if (setupParams.base == null) {
       final configFilePath = await appPath.configFilePath;
-      await File(configFilePath).writeAsStringAtomically(yamlString);
+      await File(
+        configFilePath,
+      ).writeAsStringAtomically(yamlString, private: true);
     }
     final profileId = profile?.id;
     if (profileId != null) {

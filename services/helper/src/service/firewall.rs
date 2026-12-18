@@ -32,7 +32,7 @@ fn add_arguments(core: &Path) -> Vec<OsString> {
     let program = arguments.len() - 1;
     arguments.splice(
         program..program,
-        ["action=allow", "enable=yes", "profile=any"].map(OsString::from),
+        ["action=allow", "enable=yes", "profile=private,domain"].map(OsString::from),
     );
     arguments
 }
@@ -61,7 +61,7 @@ mod tests {
         "dir=in",
         "action=allow",
         "enable=yes",
-        "profile=any",
+        "profile=private,domain",
         r"program=C:\Program Files\FlClashHelperService\FlClashCore.exe",
     ];
 

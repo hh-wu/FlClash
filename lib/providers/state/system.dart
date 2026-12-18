@@ -319,6 +319,7 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
   final bypassPrivateRoute = ref.watch(
     networkSettingProvider.select((state) => state.bypassPrivateRoute),
   );
+  final preserveTailscaleIpv6 = ref.watch(tailnetEnabledProvider);
   final network = await modules;
   return routes
       .copyWith(
@@ -330,7 +331,10 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
           ...?network.routeExcludeAddress?.values,
         }.toList(),
       )
-      .vpnRouteAddress(bypassPrivateRoute: bypassPrivateRoute);
+      .vpnRouteAddress(
+        bypassPrivateRoute: bypassPrivateRoute,
+        preserveTailscaleIpv6: preserveTailscaleIpv6,
+      );
 }
 
 @Riverpod(keepAlive: true)

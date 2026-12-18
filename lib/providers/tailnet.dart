@@ -131,7 +131,25 @@ class TailnetSignIn extends _$TailnetSignIn {
           watch.read().current?.loginUrl != url) {
         return;
       }
-      if (!url.startsWith(RegExp('https?://'))) {
+      final parsed = Uri.tryParse(url);
+      final configuredControl = ref.read(tailscaleSettingProvider).controlUrl;
+      final controlHost = configuredControl.isEmpty
+          ? null
+          : Uri.tryParse(configuredControl)?.host.toLowerCase();
+      final isLoopback =
+          parsed != null &&
+          const {'localhost', '127.0.0.1', '::1'}.contains(
+            parsed.host.toLowerCase(),
+          );
+      final trustedScheme =
+          parsed != null &&
+          parsed.host.isNotEmpty &&
+          (parsed.isScheme('https') || (parsed.isScheme('http') && isLoopback));
+      final matchesControl =
+          controlHost == null ||
+          controlHost.isEmpty ||
+          parsed?.host.toLowerCase() == controlHost;
+      if (!trustedScheme || !matchesControl) {
         final l = currentAppLocalizations;
         final confirmed = await dialogs.showMessage(
           message: TextSpan(text: url),
@@ -145,7 +163,7 @@ class TailnetSignIn extends _$TailnetSignIn {
           return;
         }
       }
-      await launchUrl(Uri.parse(url));
+      await launchUrl(parsed ?? Uri.parse(url));
     } catch (error) {
       if (ref.mounted && !watch.closed) {
         dialogs.showBanner(

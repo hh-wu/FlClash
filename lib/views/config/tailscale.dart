@@ -79,12 +79,20 @@ ConfigToggleItem _tailscaleToggle({
   );
 }
 
-/// The Core refuses the whole config for any other scheme.
+bool _isLoopbackHost(String host) {
+  final lower = host.toLowerCase();
+  return lower == 'localhost' || lower == '127.0.0.1' || lower == '::1';
+}
+
+/// Requires https:// (allowing http:// only on loopback) so Headscale Noise
+/// bootstrap keys cannot be MITMed in cleartext, and rejects embedded userinfo.
 String? validateControlUrl(String? value, AppLocalizations appLocalizations) {
   final uri = Uri.tryParse(value ?? '');
-  return uri != null &&
-          (uri.isScheme('http') || uri.isScheme('https')) &&
-          uri.host.isNotEmpty
+  final schemeOk =
+      uri != null &&
+      (uri.isScheme('https') ||
+          (uri.isScheme('http') && _isLoopbackHost(uri.host)));
+  return schemeOk && uri.host.isNotEmpty && uri.userInfo.isEmpty
       ? null
       : appLocalizations.urlTip(appLocalizations.controlServer);
 }
