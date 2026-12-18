@@ -391,8 +391,8 @@ jobs:
 
   version:
     name: Version
-    # Releases publish where the release links point: the public repository.
-    if: &release github.repository == 'concord-net/FlClash' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # Releases publish where the release links point: upstream or this fork.
+    if: &release (github.repository == 'concord-net/FlClash' || github.repository == 'hh-wu/FlClash') && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
@@ -648,7 +648,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version=$(jq -r '.artifacts[0].version' dist/manifest.json)
-          sed -e "s|TAG|$TAG|g" -e "s|VERSION|$version|g" \
+          sed -e "s|TAG|$TAG|g" -e "s|VERSION|$version|g" -e "s|concord-net/FlClash|$GITHUB_REPOSITORY|g" \
             ./.github/release_template.md >> release.md
 
       - name: Check every file the release is looked up by
@@ -663,7 +663,7 @@ jobs:
           make_latest: ${{ env.IS_STABLE == 'true' }}
 
       - name: Create Homebrew Cask Source Dir
-        if: ${{ env.IS_STABLE == 'true' }}
+        if: ${{ env.IS_STABLE == 'true' && github.repository == 'concord-net/FlClash' }}
         run: |
           dmg() {
             jq -er --arg arch "$1" '.artifacts[] | select(.os == "macos" and .arch == $arch)' dist/manifest.json
@@ -680,7 +680,7 @@ jobs:
             ./.github/homebrew_cask_template.rb > ./brew/Casks/flclash.rb
 
       - name: Push to Homebrew tap
-        if: ${{ env.IS_STABLE == 'true' }}
+        if: ${{ env.IS_STABLE == 'true' && github.repository == 'concord-net/FlClash' }}
         uses: cpina/github-action-push-to-another-repository@07c4d7b3def0a8ebe788a8f2c843a4e1de4f6900 # v1.7.2
         env:
           SSH_DEPLOY_KEY: ${{ secrets.HOMEBREW_SSH_DEPLOY_KEY }}
@@ -695,14 +695,14 @@ jobs:
           target-directory: /
 
       - name: Create Fdroid Source Dir
-        if: ${{ env.IS_STABLE == 'true' }}
+        if: ${{ env.IS_STABLE == 'true' && github.repository == 'concord-net/FlClash' }}
         run: |
           mkdir -p ./tmp
           apk=$(jq -er '.artifacts[] | select(.os == "android" and .arch == "arm64") | .name' dist/manifest.json)
           cp "./dist/$apk" ./tmp/
 
       - name: Push to fdroid repo
-        if: ${{ env.IS_STABLE == 'true' }}
+        if: ${{ env.IS_STABLE == 'true' && github.repository == 'concord-net/FlClash' }}
         uses: cpina/github-action-push-to-another-repository@07c4d7b3def0a8ebe788a8f2c843a4e1de4f6900 # v1.7.2
         env:
           SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
@@ -718,6 +718,7 @@ jobs:
 
       # After the packages, so a failed post holds none of them back.
       - name: Post to Telegram
+        if: ${{ github.repository == 'concord-net/FlClash' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TAG: ${{ github.ref_name }}
